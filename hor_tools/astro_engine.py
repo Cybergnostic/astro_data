@@ -94,6 +94,17 @@ def compute_longitudes(chart: ChartInput) -> dict[str, float]:
     return {name: _planet_longitude(jd_ut, swe_id) for name, swe_id in PLANETS}
 
 
+def compute_motion_snapshot(chart: ChartInput) -> dict[str, tuple[float, float, int]]:
+    """Lightweight longitudes, signed speeds and actual Swiss return flags."""
+    ensure_ephe_path()
+    jd_ut = julian_day_from_chart(chart)
+    snapshot = {}
+    for name, planet_id in PLANETS:
+        position, flags = swe.calc_ut(jd_ut, planet_id, POSITION_FLAGS)
+        snapshot[name] = (float(position[0]) % 360.0, float(position[3]), int(flags))
+    return snapshot
+
+
 def compute_planets(chart: ChartInput) -> list[PlanetPosition]:
     """Calculate planetary positions, motion trends and Whole sign houses."""
     ensure_ephe_path()

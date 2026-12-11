@@ -67,6 +67,9 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="Show a full traceback if report generation fails.",
     )
+    parser.add_argument("--dossier", metavar="PATH", help="Optional chronological JSON dossier.")
+    parser.add_argument("--dossier-hours", type=float, default=48.0,
+                        help="Scan hours before and after epoch (default 48).")
     parser.add_argument("--version", action="version", version=f"%(prog)s {_package_version()}")
     return parser
 
@@ -95,6 +98,8 @@ def _render_report(
     md_path: Path | None,
     *,
     verbose_terminal: bool,
+    dossier_path: Path | None = None,
+    dossier_hours: float = 48.0,
 ) -> None:
     planets = astro_engine.compute_planets(chart)
     houses = astro_engine.compute_houses(chart)
@@ -102,6 +107,15 @@ def _render_report(
     technical = build_natal_technical_report(
         chart, planets, houses, reports, relationships
     )
+
+    dossier_summary = ""
+    if dossier_path is not None:
+        from .analysis.dossier import build_dossier, chronology_text, dossier_json
+        dossier = build_dossier(chart, planets, houses, reports, relationships, technical,
+                                half_window_hours=dossier_hours)
+        dossier_path.write_text(dossier_json(dossier), encoding="utf-8")
+        dossier_summary = chronology_text(dossier)
+        print(f"\nTechnical JSON dossier: {dossier_path}")
 
     print_terminal_summary(chart, reports, houses, technical)
 
@@ -121,6 +135,9 @@ def _render_report(
         legacy = output.build_markdown_report(
             chart, reports, houses, planets, relationships
         )
+
+    if dossier_summary and legacy is not None:
+        legacy += "\n\n" + dossier_summary
 
     if html_path is not None:
         html_content = build_pretty_html(
@@ -177,6 +194,8 @@ def run(args: argparse.Namespace) -> int:
         html_path,
         md_path,
         verbose_terminal=args.verbose_terminal,
+        dossier_path=resolve_output_path(args.dossier),
+        dossier_hours=args.dossier_hours,
     )
 
     print("\nScan helper template:", _scan_helper_template(chart, args.ephe))

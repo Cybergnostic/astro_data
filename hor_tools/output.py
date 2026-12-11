@@ -547,6 +547,29 @@ def print_full_report(
         print(f"MC:        {houses.mc:.2f}°")
 
 
+
+def _light_paths_text(relationships: ChartRelationships | None) -> str:
+    """Lossless text independent of Rich table/terminal width."""
+    if relationships is None:
+        return ""
+    lines = ["Static light-path evidence (current geometry, not verified chronology)"]
+    for t in relationships.translations:
+        lines.append(
+            f"{t.from_planet} -> {t.translator} -> {t.to_planet}: "
+            f"{t.aspect_from.kind} with {t.from_planet}; "
+            f"{t.aspect_to.kind} with {t.to_planet}"
+        )
+    for c in relationships.collections:
+        lines.append(
+            f"{c.from_planets[0]} & {c.from_planets[1]} -> {c.collector}: "
+            f"{c.aspect_from_first.kind} from {c.from_planets[0]}; "
+            f"{c.aspect_from_second.kind} from {c.from_planets[1]}"
+        )
+    if len(lines) == 1:
+        lines.append("No static candidates reported.")
+    return "\n".join(lines)
+
+
 def build_markdown_report(
     chart: ChartInput,
     reports: list[PlanetReport],
@@ -573,7 +596,7 @@ def build_markdown_report(
         console.print()  # spacer before Almuten section
         print_almuten_tables(chart, planets, houses, console=console)
     text = console.export_text()
-    return "```\n" + text.rstrip() + "\n```"
+    return "```\n" + text.rstrip() + "\n\n" + _light_paths_text(relationships) + "\n```"
 
 
 def _build_text_markdown(
@@ -594,7 +617,7 @@ def _build_text_markdown(
         if include_almuten:
             print()
             print_almuten_tables(chart, planets, houses)
-    return "```\n" + buf.getvalue().rstrip() + "\n```"
+    return "```\n" + buf.getvalue().rstrip() + "\n\n" + _light_paths_text(relationships) + "\n```"
 
 
 def print_rich_report(

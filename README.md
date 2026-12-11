@@ -111,3 +111,27 @@ CI runs lint, tests, package builds, clean-wheel imports, and CLI smoke tests.
 ## Documentation
 
 See [`context.md`](context.md) for the architecture, calculation boundaries, parser details, source-specific rules, and maintainer notes.
+
+## Optional expert-reasoning dossier (v0.1)
+
+Both input adapters support `--dossier PATH` and `--dossier-hours 48`
+(hours on each side of chart epoch; default 48). Example:
+
+```bash
+uv run hor-reader chart.hor --dossier chart_dossier.json
+```
+
+This writes versioned JSON with exact chart positions, roles, all 21 classical
+pairs, full behaviour candidate inventory, existing condition worksheets,
+static relationships, sampled actual aspect/ingress/station chronology and
+ordered translation/collection candidates. The Markdown/HTML report includes
+a concise chronology summary when requested, and a separate lossless list
+of static light paths regardless of terminal width.
+
+The scanner refines aspect roots using actual signed ephemeris motion,
+including observed relative-speed reversals. It is bounded and sampled,
+not proof of exhaustive contacts; missing events and epoch ties are explicit.
+A chronological path is not an automatic doctrinal perfection or final
+significator. Legacy static calculations and default orb settings are unchanged.
+The dossier omits name/place labels but retains birth epoch and coordinates:
+treat it as private chart data. No new psychological or predictive scoring.

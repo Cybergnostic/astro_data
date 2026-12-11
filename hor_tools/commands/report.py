@@ -108,6 +108,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--md", required=True, help="Markdown output path")
     parser.add_argument("--html", required=True, help="HTML output path")
     parser.add_argument("--ephe", metavar="DIR", help="Swiss Ephemeris directory")
+    parser.add_argument("--dossier", metavar="PATH", help="Optional chronological JSON dossier.")
+    parser.add_argument("--dossier-hours", type=float, default=48.0,
+                        help="Scan hours before and after epoch (default 48).")
     parser.add_argument("--verbose-terminal", action="store_true")
     return parser
 
@@ -131,6 +134,8 @@ def run(args: argparse.Namespace) -> int:
         _resolve_output(args.html),
         _resolve_output(args.md),
         verbose_terminal=args.verbose_terminal,
+        dossier_path=_resolve_output(args.dossier) if args.dossier else None,
+        dossier_hours=args.dossier_hours,
     )
     return 0
 
