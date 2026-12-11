@@ -13,7 +13,7 @@ EPOCH = datetime(2026, 1, 1, tzinfo=timezone.utc)
 
 def fake_sampler(dt):
     h = (dt - EPOCH).total_seconds() / 3600
-    data = {name: (lon, 0., 4) for name, lon in zip(NAMES, (170, 0, 20, 100, 140, 70, 358))}
+    data = {name: (lon, 0., 4) for name, lon in zip(NAMES, (170, 0, 20, 100, 140, 70, 358), strict=True)}
     data["Moon"] = ((h % 360), 24., 4)
     data["Venus"] = (62., 0., 4)
     return data
@@ -95,3 +95,28 @@ def test_sampled_ephemeris_returns_actual_root_residual(monkeypatch, tmp_path):
     assert t["events"]
     assert max(e["residual_deg"] for e in t["events"]) < .001
     assert t["ephemeris_return_flags"]
+
+
+def test_complete_dossier_export(monkeypatch, tmp_path):
+    import json
+    from pathlib import Path
+    from hor_tools import astro_engine
+    from hor_tools.cli import _render_report
+    from hor_tools.hor_parser import load_hor
+
+    monkeypatch.setattr(astro_engine, "EPHE_PATH", str(tmp_path))
+    chart = load_hor(Path(__file__).parent / "fixtures" / "sample_nis.hor")
+    md = tmp_path / "chart.md"
+    html = tmp_path / "chart.html"
+    output = tmp_path / "dossier.json"
+    _render_report(chart, html, md, verbose_terminal=False, dossier_path=output,
+                   dossier_hours=48)
+    data = json.loads(output.read_text())
+    assert len(data["pairs"]) == 21
+    assert len(data["planet_reports"]) == 7
+    assert len(data["house_roles"]) == 12
+    assert "name" not in data["frame"]
+    assert "Chronological contact evidence" in md.read_text()
+    assert "Chronological contact evidence" in html.read_text()
+    assert data["timeline"]["events"]
+    assert "primary" not in data["role_inputs"]

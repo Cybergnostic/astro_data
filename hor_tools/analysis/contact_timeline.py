@@ -118,7 +118,7 @@ def scan_contact_timeline(
                 return (left, turning, right)
         return (left, right)
 
-    for left, right in zip(grid, grid[1:]):
+    for left, right in zip(grid, grid[1:], strict=False):
         before, after = at(left), at(right)
         for name in NAMES:
             def velocity(t, name=name):
@@ -132,7 +132,7 @@ def scan_contact_timeline(
             elif abs(after[name][1]) <= 1e-10 and abs(before[name][1]) > 1e-10:
                 emit(stations, ("station_sample", name), right, planet=name,
                      direction_after=None)
-            for lo, hi in zip(cuts, cuts[1:]):
+            for lo, hi in zip(cuts, cuts[1:], strict=False):
                 anchor = at(lo)[name][0]
 
                 def phase(t, name=name, anchor=anchor):
@@ -144,7 +144,8 @@ def scan_contact_timeline(
                 low, high = sorted((start, finish))
                 for index in range(ceil((low - 1e-10) / 30), floor((high + 1e-10) / 30) + 1):
                     boundary = index * 30.0
-                    fn = lambda t, boundary=boundary: phase(t) - boundary
+                    def fn(t, boundary=boundary, phase=phase):
+                        return phase(t) - boundary
                     if fn(lo) * fn(hi) > 0 and min(abs(fn(lo)), abs(fn(hi))) > 1e-10:
                         continue
                     t = _root(fn, lo, hi, tolerance_seconds)
@@ -158,7 +159,7 @@ def scan_contact_timeline(
                 return at(t)[b][1] - at(t)[a][1]
 
             cuts = split(left, right, rel_speed)
-            for lo, hi in zip(cuts, cuts[1:]):
+            for lo, hi in zip(cuts, cuts[1:], strict=False):
                 anchor = (at(lo)[b][0] - at(lo)[a][0]) % 360
 
                 def phase(t, a=a, b=b, anchor=anchor):
@@ -173,7 +174,8 @@ def scan_contact_timeline(
                     for turn in range(ceil((low - branch - 1e-10) / 360),
                                       floor((high - branch + 1e-10) / 360) + 1):
                         target = branch + turn * 360
-                        fn = lambda t, target=target: phase(t) - target
+                        def fn(t, target=target, phase=phase):
+                            return phase(t) - target
                         if fn(lo) * fn(hi) > 0 and min(abs(fn(lo)), abs(fn(hi))) > 1e-10:
                             continue
                         t = _root(fn, lo, hi, tolerance_seconds)
